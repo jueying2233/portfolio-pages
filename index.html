@@ -29,6 +29,17 @@ p{margin-top:5px;color:#414a41}
 ul{margin:7px 0 0;padding-left:1.3em;color:#414a41}
 /* 播放器随内容区域缩放，避免手机端横向滚动。 */
 video{display:block;width:100%;max-height:65vh;margin-top:12px;background:#171d18;border-radius:8px}
+/* 深色控制栏独立于视频画面，便于手机点按。 */
+.player{margin-top:12px;background:#151817;color:#f9f5ec;border-radius:12px;overflow:hidden}
+.player video{margin:0;border-radius:0;object-fit:contain}
+.playback{padding:4px 12px 8px}
+.seek{width:100%;margin:0;accent-color:#d4a372}
+.buttons{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.buttons button{background:#343a36;color:inherit;border:0;border-radius:7px;min-height:38px;padding:0 10px;cursor:pointer}
+.time{font-size:13px;font-variant-numeric:tabular-nums;margin-right:auto}
+.volume{width:clamp(40px,12vw,80px);accent-color:#d4a372}
+.player:fullscreen{display:flex;flex-direction:column;justify-content:center}
+.player:fullscreen video{max-height:calc(100vh - 85px)}
 </style>
 </head>
 <body>
@@ -53,7 +64,19 @@ video{display:block;width:100%;max-height:65vh;margin-top:12px;background:#171d1
   <section id="video" aria-labelledby="video-title">
     <h2 id="video-title">动态视频类</h2>
     <ol>
-      <li><h3>视频成品一部</h3><video controls playsinline preload="metadata" aria-label="视频成品"><source src="./jueying.mp4" type="video/mp4"><a href="./jueying.mp4">打开视频</a></video></li>
+      <li><h3>视频成品一部</h3><div class="player">
+  <video controls controlslist="nodownload" playsinline preload="metadata" aria-label="视频成品" src="https://1544093916.vod-qcloud.com/522c5f6cvodcq1544093916/9015cd6a5001834830087518888/UWKDQsK54H8A.mp4"></video>
+  <div class="playback" hidden>
+    <input class="seek" type="range" min="0" max="1" step="0.1" value="0" aria-label="播放进度">
+    <div class="buttons">
+      <button type="button" class="toggle" aria-label="播放">▶</button>
+      <span class="time">0:00 / 0:00</span>
+      <button type="button" class="mute" aria-label="静音">音量</button>
+      <input class="volume" type="range" min="0" max="1" step="0.05" value="1" aria-label="音量">
+      <button type="button" class="fullscreen">全屏</button>
+    </div>
+  </div>
+</div></li>
       <li>
         <h3>海报一张</h3>
         <p>120 cm × 60 cm。内容包括作品名称、创作者信息和导师信息，注意排版和美观。</p>
@@ -62,6 +85,77 @@ video{display:block;width:100%;max-height:65vh;margin-top:12px;background:#171d1
     </ol>
   </section>
 </main>
+<script>
+  const player = document.querySelector('.player');
+  const video = player.querySelector('video');
+  const bar = player.querySelector('.playback');
+  const seek = bar.querySelector('.seek');
+  const toggle = bar.querySelector('.toggle');
+  const mute = bar.querySelector('.mute');
+  const volume = bar.querySelector('.volume');
+  const time = bar.querySelector('.time');
+  const fullscreen = bar.querySelector('.fullscreen');
+
+  function formatTime(seconds) {
+    const total = Number.isFinite(seconds) ? Math.floor(seconds) : 0;
+    return Math.floor(total / 60) + ':' + String(total % 60).padStart(2, '0');
+  }
+
+  // 以媒体状态为准同步进度和按钮，覆盖播放结束及系统暂停。
+  function syncControls() {
+    const duration = Number.isFinite(video.duration) ? video.duration : 0;
+    seek.disabled = duration <= 0;
+    seek.max = duration || 1;
+    seek.value = video.currentTime;
+    time.textContent = formatTime(video.currentTime) + ' / ' + formatTime(duration);
+    toggle.textContent = video.paused ? '▶' : '❚❚';
+    toggle.setAttribute('aria-label', video.paused ? '播放' : '暂停');
+    mute.textContent = video.muted ? '已静音' : '音量';
+    mute.setAttribute('aria-label', video.muted ? '取消静音' : '静音');
+    volume.value = video.muted ? 0 : video.volume;
+  }
+
+  async function togglePlayback() {
+    if (!video.paused) {
+      video.pause();
+      return;
+    }
+    try {
+      await video.play();
+    } catch {
+      time.textContent = '视频暂时无法播放';
+    }
+  }
+
+  for (const event of ['loadedmetadata', 'durationchange', 'timeupdate', 'play', 'pause', 'volumechange']) {
+    video.addEventListener(event, syncControls);
+  }
+  toggle.addEventListener('click', togglePlayback);
+  video.addEventListener('click', togglePlayback);
+  seek.addEventListener('input', () => { video.currentTime = Number(seek.value); });
+  mute.addEventListener('click', () => { video.muted = !video.muted; });
+  volume.addEventListener('input', () => {
+    video.volume = Number(volume.value);
+    video.muted = video.volume === 0;
+  });
+  fullscreen.hidden = !document.fullscreenEnabled && !video.webkitEnterFullscreen;
+  fullscreen.addEventListener('click', async () => {
+    // 兼容只能让视频本身进入全屏的移动浏览器。
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else if (document.fullscreenEnabled) await player.requestFullscreen();
+      else video.webkitEnterFullscreen?.();
+    } catch {
+      video.webkitEnterFullscreen?.();
+    }
+  });
+  player.addEventListener('contextmenu', event => event.preventDefault());
+  video.controls = false;
+  bar.hidden = false;
+  syncControls();
+</script>
 </body>
 </html>
+
+
 
