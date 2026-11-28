@@ -78,7 +78,7 @@ video{display:block;width:100%;max-height:65vh;margin-top:12px;background:#171d1
   <section id="video" aria-labelledby="video-title">
     <h2 id="video-title">动态视频类</h2>
     <ol>
-      <li><h3>视频成品一部</h3><div class="player">
+      <li><h3>视频成品一部</h3><div class="player" role="group" aria-label="视频播放器" tabindex="0">
   <video controls controlslist="nodownload" playsinline preload="metadata" aria-label="视频成品" src="https://1544093916.vod-qcloud.com/522c5f6cvodcq1544093916/9015cd6a5001834830087518888/UWKDQsK54H8A.mp4"></video>
   <div class="playback" hidden>
     <input class="seek" type="range" min="0" max="1" step="0.1" value="0" aria-label="播放进度">
@@ -152,7 +152,7 @@ video{display:block;width:100%;max-height:65vh;margin-top:12px;background:#171d1
     player.classList.remove('controls-away');
     if (!video.paused && !video.ended) {
       hideTimer = setTimeout(() => {
-        if (!bar.matches(':hover') && !bar.querySelector(':focus-visible')) {
+        if (!(matchMedia('(hover: hover)').matches && bar.matches(':hover')) && !bar.querySelector(':focus-visible')) {
           player.classList.add('controls-away');
         }
       }, 2500);
@@ -174,8 +174,30 @@ video{display:block;width:100%;max-height:65vh;margin-top:12px;background:#171d1
     fullscreen.title = label;
     showControls();
   });
-  // 在点击事件内直接切换播放状态，保留手机浏览器要求的用户手势。
-  video.addEventListener('click', () => {
+  // 触屏轻点负责显示或隐藏控制栏，明确点播放键才切换播放状态。
+  let surfacePointer = '';
+  video.addEventListener('pointerdown', event => {
+    surfacePointer = event.pointerType;
+  });
+  video.addEventListener('click', event => {
+    const touch = ['touch', 'pen'].includes(event.pointerType || surfacePointer);
+    surfacePointer = '';
+    const hidden = player.classList.contains('controls-away');
+    if (touch && !hidden && !video.paused) {
+      clearTimeout(hideTimer);
+      player.classList.add('controls-away');
+      return;
+    }
+    if (!touch && !hidden) togglePlayback();
+    showControls();
+  });
+
+  // 快捷键只在播放器内响应，滑块和按钮保留各自的键盘行为。
+  player.addEventListener('keydown', event => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.repeat) return;
+    const key = event.key.toLowerCase();
+    if (event.target.closest('input') || (key !== 'k' && !(key === ' ' && event.target === player))) return;
+    event.preventDefault();
     togglePlayback();
     showControls();
   });
@@ -203,6 +225,8 @@ video{display:block;width:100%;max-height:65vh;margin-top:12px;background:#171d1
 </script>
 </body>
 </html>
+
+
 
 
 
