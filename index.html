@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>作品展示要求</title>
+<style>
+/* 使用系统字体和流式宽度，方便手机扫码后直接阅读。 */
+:root{color-scheme:light;--paper:#f5f2e9;--ink:#202921;--green:#263d31;--accent:#805333;--line:#dedbd1}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.75 system-ui,"Microsoft YaHei",sans-serif}
+.wrap{width:min(100% - 36px,900px);margin-inline:auto}
+header{background:var(--green);color:#fff9ed;padding:clamp(42px,8vw,80px) 0 28px;border-bottom:5px solid #bd9569}
+h1,h2,h3,p{margin:0}
+h1,h2{font-family:"Songti SC","SimSun",serif}
+h1{font-size:clamp(36px,7vw,66px);line-height:1.15;letter-spacing:.06em}
+nav{display:flex;gap:12px;flex-wrap:wrap;margin-top:24px}
+nav a{color:inherit;text-decoration:none;padding:7px 16px;border:1px solid #a4b3a7;border-radius:999px}
+nav a:hover,nav a:focus-visible{background:#fff9ed;color:var(--green)}
+main{padding-block:38px 54px}
+section+section{margin-top:40px}
+h2{font-size:30px;margin-bottom:12px}
+ol{margin:0;padding:0;list-style:none;counter-reset:item;background:#fffdf8;border:1px solid var(--line);border-radius:14px}
+ol>li{counter-increment:item;position:relative;padding:17px 18px 17px 57px}
+ol>li+li{border-top:1px solid var(--line)}
+ol>li::before{content:counter(item,decimal-leading-zero);position:absolute;left:18px;top:19px;font-weight:700;color:var(--accent);font-size:14px}
+h3{font-size:18px;line-height:1.45}
+p{margin-top:5px;color:#414a41}
+ul{margin:7px 0 0;padding-left:1.3em;color:#414a41}
+/* 播放器随内容区域缩放，避免手机端横向滚动。 */
+video{display:block;width:100%;max-height:65vh;margin-top:12px;background:#171d18;border-radius:8px}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>作品展示要求</h1>
+    <nav aria-label="页内导航">
+      <a href="#photography">摄影集</a>
+      <a href="#video">动态视频类</a>
+    </nav>
+  </div>
+</header>
+<main class="wrap">
+  <section id="photography" aria-labelledby="photography-title">
+    <h2 id="photography-title">摄影集</h2>
+    <ol>
+      <li><h3>介绍板</h3><p>A3 大小，亚克力材质。内容包括作品名称、作品简介（50–100 字）、创作者信息和导师信息。</p></li>
+      <li><h3>摄影集成品一部</h3></li>
+      <li><h3>油画布</h3><p>200 cm × 80 cm，纵向排版。照片和照片数量均可自由选择。</p></li>
+    </ol>
+  </section>
+  <section id="video" aria-labelledby="video-title">
+    <h2 id="video-title">动态视频类</h2>
+    <ol>
+      <li><h3>视频成品一部</h3><video controls playsinline preload="metadata" aria-label="视频成品"><source src="./jueying.mp4" type="video/mp4"><a href="./jueying.mp4">打开视频</a></video></li>
+      <li>
+        <h3>海报一张</h3>
+        <p>120 cm × 60 cm。内容包括作品名称、创作者信息和导师信息，注意排版和美观。</p>
+        <ul><li>海报右下角附二维码，扫码可打开 PPT。</li><li>PPT 内容包括故事梗概、团队成员介绍、非遗传承人介绍、剧照、花絮等。</li></ul>
+      </li>
+    </ol>
+  </section>
+</main>
+</body>
+</html>
+
