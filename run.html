@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>南枝还贷记 · 画皮无相</title><link rel="icon" href="hero.webp">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101924;color:#f6ecd3;font:16px/1.65 system-ui}main{width:min(94%,830px);margin:4vh auto}nav,header,footer{display:flex;align-items:center;justify-content:space-between}nav,a,small{color:#e9be86;font-size:14px;text-decoration:none}h1,h2{font-family:serif;font-weight:500;margin:.45em 0}h1{font-size:clamp(29px,5vw,45px)}button{cursor:pointer;border:1px solid #78878b77;background:#1d2c39;color:inherit;font:inherit;padding:9px 17px;border-radius:9px;touch-action:manipulation}button:disabled{opacity:.6;cursor:default}
+.stats{display:flex;justify-content:space-between;color:#b8c9d4;font-size:14px}b{display:block;font-size:clamp(18px,4vw,26px);font-variant-numeric:tabular-nums;color:#fff2cf}#cash{color:#89efaf}progress{width:100%;accent-color:#89efaf;height:8px;margin:15px 0}canvas{image-rendering:pixelated;display:block;width:100%;border-radius:12px;touch-action:none;cursor:pointer}#action{width:100%;background:#ffcf89;color:#281e1e;font-weight:bold;margin-top:14px;padding:13px}p{color:#c3cdd5;font-size:15px}footer{margin-top:26px;border-top:1px solid #ffffff24;padding-top:16px} @media(max-height:500px){main{width:min(90%,520px);margin:0 auto}nav,h1{display:none}header{float:right}progress{margin:2px}canvas{max-height:62vh;object-fit:contain}}
+html.embedded a{display:none}
+/* 游戏外侧的月色和远山使用内嵌图形，底图沿用已加载的游戏素材。 */
+body{isolation:isolate;min-height:100svh;display:flow-root;background:#0a1d26}
+body:before{content:"";position:fixed;inset:0;z-index:-3;background:linear-gradient(180deg,#07152199,#081b29cf 38%,#06151ee6 75%,#14383b99),url(river.webp) center/cover}
+body:after{content:"";position:fixed;inset:0;pointer-events:none;z-index:-2;background:radial-gradient(circle at 72% 10%,#ffedb9cb 0 21px,#ffd67b30 22px,transparent 84px)}
+.hills{position:fixed;bottom:0;left:0;width:100%;height:min(26vh,240px);z-index:-1;pointer-events:none}
+main{text-shadow:0 1px 4px #07121e}
+footer{border:0;background:#071820aa;border-radius:12px;padding:9px 12px;gap:8px}
+button{white-space:nowrap}
+@media(min-width:800px){.hills{height:30vh}}
+
+.stats{background:#061522ab;border:1px solid #9ecace36;border-radius:12px;padding:9px 14px}
+canvas{outline:1px solid #efca8844;box-shadow:0 10px 26px #010f1d66}
+#tip+p{border-left:2px solid #daba79;background:#071822aa;padding:10px 13px;border-radius:0 8px 8px 0}
+@media(max-height:500px){.stats{padding:0 6px}}
+</style><script>if(self!==top)document.documentElement.classList.add('embedded')</script>
+<svg class="hills" aria-hidden="true" viewBox="0 0 450 165" preserveAspectRatio="none">
+<defs><g id="roof"><path d="M-19 0Q-11 1 0-8Q11 1 19 0L16 4H-16Z" fill="#07161c"/><path d="M-17 0Q-11 1 0-8Q11 1 17 0" fill="none" stroke="#b29964" stroke-width=".7"/><path fill="#091720" d="M-11 4H11V16H-11Z"/><path fill="#f3bd71" d="M-7 6h2v5h-2zM-1 6h2v5h-2zM5 6h2v5H5z"/></g></defs>
+<path fill="#518083" opacity=".45" d="M0 61L40 29 51 39 59 36 93 74 154 30 174 47 197 27 220 54 251 74 302 48 337 75 400 35 450 74V165H0Z"/>
+<path fill="#21444c" d="M0 49L45 77 83 58 141 99 185 66 222 86 264 70 299 96 370 55 390 69 450 21V165H0Z"/>
+<path fill="#102a34" d="M0 66Q90 120 146 110T291 103T450 73V165H0Z"/>
+<g transform="translate(335 65)"><path stroke="#091720" stroke-width="2" d="M0 0V-24"/><use href="#roof" transform="scale(.75)"/><use href="#roof" y="12"/><use href="#roof" transform="translate(0 26) scale(1.2)"/></g>
+<path fill="#07161c" d="M0 114L78 100 115 111 149 109 213 131 280 116 348 97 400 114 450 84V165H0Z"/>
+<use href="#roof" x="50" y="98"/><use href="#roof" x="87" y="103"/><use href="#roof" x="377" y="105"/>
+<path stroke="#b18b59" stroke-width=".7" opacity=".65" d="M15 128H88M37 132H71M70 139H105M289 122H363M318 128H346M325 135H356M320 142H331"/>
+</svg><main><nav>画皮 · 无相　 /　街机篇<a href="./maze.html">去玩迷宅 ↗</a></nav>
+<header><h1>南枝还贷记</h1><button id="pause" disabled>暂停</button></header>
+<div class="stats"><div>手中现金<b id="cash"></b></div><div>累计还款<b id="debt"></b></div><div>下个检查点<b id="dist"></b></div></div>
+<progress id="meter" max="250" value="0"></progress>
+<canvas width="1040" height="620" aria-label="南枝跑酷，点击跳跃"></canvas>
+<button id="action">开始奔跑</button><p id="tip" role="status"></p>
+<p>绿钞 +5 万　·　撞到王生或青黛 −5 万<br>每 250 米还款 25 万，多余现金保留。无尽模式，看看你能跑多远。</p>
+<footer><a href="./index.html#escape">← 返回短片</a><button id="reset">从头再来</button></footer></main>
+<script>
+const $=id=>document.getElementById(id),canvas=document.querySelector('canvas'),g=canvas.getContext('2d');
+g.scale(2,2);
+const box=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),w,h)};
+function label(t,x,y,c,size=16){g.fillStyle=c;g.font='bold '+size+'px system-ui';g.textAlign='center';g.fillText(t,x,y)}
+// 每段 8 张钞票、3 名拦路人。空中钞票需要起跳，地面钞票可直接拾取。
+const routes=['mamhmahmhma','mahmmhahmam','ahmahmmahmm','mhamhamahmm'];
+let state,leg,d,money,bank,y,v,items,flash,until,ad,last=0;
+function section(i,b){
+ leg=i;bank=money=b;d=i*250;y=v=until=0;
+ items=[...routes[i%routes.length]].map((type,j)=>({type,x:d+26+j*20,h:type==='a'?140:24,person:(j+i)%2}));
+ // 障碍交替出现，让每段都有王生和青黛。
+ let k=i;for(const o of items)if(o.type==='h')o.person=k++%2;
+ change('ready');
+}
+const words={ready:'开始奔跑',run:'跳跃 · 点击画面或按空格',pause:'继续奔跑',lost:'看 15 秒公益广告复活',ad:'公益广告'};
+function change(s){
+ state=s;$('action').textContent=words[s];$('action').disabled=s==='ad';$('pause').disabled=s!=='run';
+ $('tip').textContent=({ready:'点画面出发，靠近拦路人时起跳。',run:'空中绿钞需要跳起拾取。',pause:'已暂停，点击继续。',lost:'还差 '+(25-money)+' 万。复活重跑本段，保留此前还款和结余。',ad:'倒计时结束后可重跑本段，切到后台暂停计时。'})[s];
+}
+function act(){
+ if(state==='run'){if(y===0)v=520}
+ else if(state==='ready'||state==='pause')change('run');
+ else if(state==='lost'){ad=15;change('ad')}
+
+}
+$('action').onclick=act;canvas.onclick=act;$('reset').onclick=()=>section(0,0);$('pause').onclick=()=>change('pause');
+onkeydown=e=>{if(['Space','ArrowUp'].includes(e.code)){e.preventDefault();if(!e.repeat)act()}};
+document.onvisibilitychange=()=>{last=performance.now();if(document.hidden&&state==='run')change('pause')};
+// 灯牌位置以米为单位。每个物体只结算一次，现金可以为负。
+function step(dt){
+ if(document.hidden)return;
+ if(state==='ad'){
+ ad-=dt;if(ad<=0){section(leg,bank);return}
+ $('action').textContent='公益广告 · '+Math.ceil(ad)+' 秒';return
+ }
+ if(state!=='run')return;
+ // 限制后期速度，保证连续障碍间仍有落地时间。按抛物线计算高度，减少帧率影响。
+ d+=Math.min(21,16+leg*1.5)*dt;y=Math.max(0,y+v*dt-550*dt*dt);v-=1100*dt;if(!y)v=0;
+ until-=dt;
+ for(const o of items){
+ if(o.hit||Math.abs(o.x-d)>3)continue;
+ const hazard=o.type==='h';
+ if(hazard?y<47:Math.abs(y+25-o.h)<36){
+ o.hit=true;money+=hazard?-5:5;flash=hazard?'−5 万':'+5 万';until=.6;
+ }}
+ if(d>=(leg+1)*250){
+ const traveled=d;d=(leg+1)*250;
+ if(money<25){change('lost');return}
+ money-=25;
+ // 通过检查点时保持起跳状态和已跑过的距离。
+ const height=y,speed=v;section(leg+1,money);d=traveled;y=height;v=speed;change('run');flash='已还 25 万';until=1.2
+ }
+}
+// 原创像素人物，发髻、衣色和步态区分角色。
+// 每个字符对应一个像素。三人分别用青绿、赭红和紫红，深色轮廓保证夜景可读。
+const faces=[
+[
+'        ########',
+'      ##hhHHHhhh##',
+'     #hhHHHhhHHhhh#',
+'    #hHHhhhhhhhHhhh#',
+'   #hHhhhhhhh#hhhhhh#',
+'   #hhhHHhhh#sphhhhh#',
+'  #hhHHhhhh#sssp#hhhh#',
+'  #hhhhhh##sssssp#hhh#',
+'  #hhhhh#ssssssssshhh#',
+'  #hhh#pssppssssppshh#',
+'  #hh#psssssssssssshh#',
+'  #hh#sssh##sss##hsh#',
+'   #hhpsssW#sssW#ssh#',
+'   #hghsrrBBsssBBrrh#',
+'    #Whpssssssssssp#',
+'     #h#pssssrrssp#',
+'      #h##psssssp#',
+'       #  #######'],
+[
+'           ###  ##',
+'       ####HHh##h##',
+'    ###hhhHHhhhhhhH##',
+'     #hHHhhhHHhhHhhh#',
+'   ##hhhhHHhhHhh#hhh##',
+'    #hHHhhh#hhh#sphh#',
+'   #hhhhhh#shh#ssssh#',
+'    #hhhh#ssshsssssh#',
+'    #hh##sshhhssshhh#',
+'    #h#pgggggggsggggg',
+'    #hpsgWs##sgggs##g',
+'     #hsgsshhsgsgshhg',
+'     #h#pgggggsssggg#',
+'      ##psssssssssss#',
+'        #pssssrrrss#',
+'         #ppssssss#',
+'          ########'],
+[
+'     ####      ####',
+'    #hHHh#    #HHhh#',
+'    #h  hh####hh  h#',
+'    #hh##hhhhhh##hh#',
+'     ##hhHHHHhhhh##',
+'    #hhhHHhhhhhhhhh#',
+'   #hhhHhhhhh#hhhhhh#',
+'  gggrghhhh#shs#hhhhgg',
+'  g#rWrhhhpsspssphhh#g',
+'  g#hrhh#shhssssshhh#g',
+'  W#hh#ssssssssssss##W',
+'   #h#pssh##Wsss##Wh#',
+'   #hhpssshhsssshhsh#',
+'    #r#ssrrssssssrr#',
+'    #rh#psssssrsss#',
+'     #hh#ppssssss#',
+'      ### #######']
+];
+// 角色共用脚底锚点；南枝的裙摆、马尾、袖子跟随步态变化。
+function person(x,z,n){
+ const ghost=n===2&&leg%4>=2;
+ const colors={'#':'#181722',h:n===1?'#40312f':'#2d2932',H:n===1?'#785b4d':'#554d56',W:'#fff6e5',s:'#ffdfc9',p:'#db9d89',r:'#e88481',g:'#957452',a:'#a9b6bb',b:'#778695',c:'#475466',t:'#c9ae94',u:'#997b69',k:'#523e35',m:'#b6dbd1',j:'#6faca4',f:'#e7e4d9'};
+ if(ghost)Object.assign(colors,{s:'#b7bac3',p:'#777787',r:'#71616d',m:'#e2ded8',j:'#aea8ad',f:'#f5eee4'});
+ function stamp(rows,top,left=0){
+ rows.forEach((row,j)=>{for(let i=0;i<row.length;i++){
+ const key=row[i];if(key===' ')continue;
+ box(x+2*(n?11-left-i:i+left-12),z+2*(top+j-40),2,2,colors[key]);
+ }});
+ }
+ const jumping=!n&&y>0,step=!n&&!jumping&&state==='run'?Math.floor(d*.93)%8:0;
+ const sway=[0,1,2,1,0,-1,-2,-1][step],lift=jumping?1:Math.abs(sway)===2?1:0;
+ if(!n){
+ // 灰蓝开衫、杏色褶裙和棕色眼睛使用独立色板。
+ Object.assign(colors,{B:'#734637',H:'#61535a',h:'#352d39',s:'#ffe6d3',p:'#efa888',r:'#eea096',g:'#ffca70',a:'#c6d5d8',b:'#879eab',c:'#526278',t:'#deb997',u:'#ac7b63',l:'#f7d5aa'});
+ // 低马尾跟随步态摆动，起跳时裙摆后扬。
+ stamp(['     #ggghhh#','    #hHHh#','   #hHHhh#','  #hHhhh#',' #hHhhh#','#hhhhh#','#hhh##','#hh#',' #'],16-lift,-1-Math.abs(sway)/2);
+ for(const side of [-1,1]){
+ const foot=9+side*(3+(jumping?4:Math.max(-1,sway)*2));
+ // 从裙摆向脚踝逐行过渡，避免大步时脚部悬空。
+ const ankle=35-(jumping?side>0?3:1:side*sway<0?2:0);
+ for(let j=30;j<=ankle;j++)stamp(['#ps#'],j,Math.round(9+side*3+(foot-9-side*3)*(j-30)/(ankle-30)));
+ stamp([' #ps#',' #ss#',' #WW##',' #WffW#','  ####'],35-(jumping?side>0?3:1:side*sway<0?2:0),foot);
+ }
+ stamp(['   ##','  #ss#',' #aa#','#bb#',' ##'],20-lift,14-sway);
+ stamp(['       #aWpssWa#','      #abWWsWWba#','     #aabWfWWfbb#','     #abbWWfWWbc#','     #abbWfgWWbc#','     #bbbkkggkbc#','     #bbbuttttbc#','    #cbbbultltbc#','    #cbb#ultltuc#','    #cccuttltltu#'],19-lift);
+ stamp(['    #ttutltutltu#','   #tltutltutlttu#','   #tltutltutlttu#','  #tltuttltutlttu#',' #tttuuttltuttltu#',' #tuuuttuttuuttuu#','  ###############'],29-lift,jumping?-2:Math.min(0,sway));
+ stamp(['  ###',' #aab#','#aabb#','#abb#',' #bb##','  #ass#','   ###'],20-lift,3+sway);
+ }else if(n===1){
+ stamp(['        #WWWWWW#','      #taWffffWat#','     #ttutWWWWtutt#','    #tttutuWWututt#','    #tuttuttuttutt#','    #tuttuttuttutt#','    #tuttuttuttutt#','    #tuttuttuttutt#','    #tuttuttuttutt#','    #ttukkkggkkutt#','     #ukkHHkkHHku#','      #kHkk#kkHk#','      #kHkk#kkHk#','      #kHkk#kkHk#','      #kHkk#kkHk#','      #kHkk#kkHk#','      #kHkk#kkHk#','      #kHkk#kkHk#','      #kkkk#kkkk#','      #hhhh#hhhh##','      #hhhh#hhhhhh#','      #############'],18);
+ }else{
+ stamp(['      #h#WssWWh#','     #mh#WssWWhm#','    #mmhWWWWWhhmm#','    #mmhWffWWhhmm#','   #mmmhWWffWhhmmm#','   #mmmWffWWWWfmmm#','  #mmmfWWWWWWWffmmm#','  #mmmfjjjjjjjjfmmm#',' #mmmWfmjjmmjjmfWmmm#',' #mmmWfWjWjjWjWfWmmm#','#mmmWffWWfjjfWWffWmmm#','#mmmWffWWfjjfWWffWmmm#',' #mmWffWWfjjfWWffWmm#',' #mmWffWWfjjfWWffWmm#','  #mfWWWWfjjfWWWffm#','   #fWWWffjmffWWWff#','   #fWWWffjmffWWWff#','  #fWWWfffjmffWWWWff#','  #fWWWfffjmffWWWWff#',' #ffWWWfffmmffWWWWfff#',' #fffWWfffffffWWWffff#','  ###################'],18);
+ }
+ stamp(faces[n],(n?2:1)-lift);
+ if(n===2){stamp(['r','r'],16,5);if(ghost)stamp(['pppp  ppp','h##p  h##','pppp  ppp'],12,9)}
+ if(n){box(x-23,z-104,46,20,'#762d40');label(n===1?'王生':'青黛',x,z-89,'#fff0cd',15)}
+}
+// 远景缓移，近岸栏杆与脚下石板分别按不同速度滚动。
+const town=new Image();
+town.src='river.webp';
+function draw(){
+ box(0,0,520,310,'#183847');
+ if(town.naturalWidth)g.drawImage(town,-Math.round(20-20*Math.cos(d*.002)),0,560,280);
+ const mist=g.createLinearGradient(0,80,0,260);
+ mist.addColorStop(0,'#04192b00');mist.addColorStop(1,'#041828ad');
+ g.fillStyle=mist;g.fillRect(0,80,520,180);
+ // 叶片沿街飘落，暂停时保持当前位置。
+ for(let i=0;i<12;i++){
+  const x=(i*139-(d*1.7%560)+560)%560-18,z=(i*83+d*.72)%246;
+  box(x+Math.sin(z*.07)*9,z,4,2,i%2?'#e9954b':'#cf5542')
+ }
+ box(0,232,520,5,'#11212e');box(0,232,520,1,'#887758');
+ for(let i=0;i<9;i++){
+  const x=i*76-Math.round(d*5)%76;
+  box(x,224,9,36,'#122534');box(x-2,221,13,5,'#35505a');box(x,220,9,2,'#aaa080');
+  for(let k=1;k<=4;k++)box(x+k*15,237,3,23,'#162b38')
+ }
+ box(0,260,520,50,'#0c1e2b');
+ for(let row=0;row<3;row++)for(let j=0;j<12;j++){
+  const x=j*56-(Math.round(d*8)+row*27)%56,z=260+row*17;
+  box(x,z,54,15,['#527078','#354e5d','#203843'][row]);
+  box(x,z,54,2,row?'#52717b':'#e3c090');box(x+8,z+6,16,2,'#14253966');
+  box(x+32,z+10,9,1,'#94b1ad66')
+ }
+ box(8,8,84,29,'#081924a8');
+ const gate=76+((leg+1)*250-d)*8;
+ if(gate<580){box(gate,128,5,132,'#ffcf82');box(gate-43,105,90,28,'#8c3b35');label('还款 25万',gate,125,'#fff0bc')}
+ for(const o of items){
+ let x=76+(o.x-d)*8,z=260-o.h;
+ if(o.hit||x< -30||x>550)continue;
+ if(o.type==='h')person(x,260,1+o.person);
+ else{box(x-20,z-13,40,26,'#10543d');box(x-18,z-11,36,22,'#79f5a6');label('¥',x,z+7,'#115737',20)}
+ }
+ person(76,260-y,0);label(Math.floor(d)+' m',50,29,'#fff3cf');
+ if(until>0)label(flash,85,165-y,flash.startsWith('−')?'#ffbcac':'#bcffcd',18);
+ if(state!=='run'){
+ box(0,0,520,310,'#07152133');box(76,72,368,150,'#071a24da');box(76,72,368,1,'#d6ae73');box(76,221,368,1,'#d6ae73');
+ const slide=Math.min(2,Math.floor((15-ad)/5));
+ label(state==='ad'?'反诈公益广告  ·  '+Math.ceil(ad)+' s':'第 '+(leg+1)+' 段  ·  无尽模式',260,101,'#f8ce88');
+ label(state==='ad'?['警惕高额返利','切勿追加转账','保留证据，及时报警'][slide]:({ready:'点击出发',pause:'暂停中',lost:'本期还款不足'})[state],260,157,'#fff5d6',29);
+ label(state==='ad'?['小额返利可能是诱饵','别为追回损失投入更多钱','保存聊天记录和交易凭证'][slide]:state==='lost'?'还差 '+(25-money)+' 万':state==='pause'?'点击继续':'跳过王生和青黛，收集绿色钞票',260,197,'#fff1dc',18);
+ }
+ $('cash').textContent=money+' 万';$('debt').textContent=(leg*25)+' 万';$('dist').textContent=Math.ceil((leg+1)*250-d)+' m';$('meter').value=d-leg*250;
+}
+function loop(now){step(Math.max(0,Math.min(state==="ad"?15:.04,(now-last)/1000)));last=now;draw();requestAnimationFrame(loop)}
+section(0,0);requestAnimationFrame(loop);
+</script></html>
+

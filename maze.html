@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>助力南枝逃离原生家庭</title><link rel="icon" href="hero.webp">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#091413;color:#f4e9cd;font:16px/1.6 "Songti SC",SimSun,serif;text-align:center}body:before{content:"";position:fixed;inset:0;background:linear-gradient(#07151477,#071210e8),url(court.webp) center/cover;z-index:-1}
+main{width:min(92vw,490px);margin:auto;padding:3vh 0}small{color:#dbc591;letter-spacing:.21em}h1{font-size:clamp(21px,6vw,32px);font-weight:500;letter-spacing:.04em;margin:7px 0}p{margin:8px 0;color:#d1ddd4}header,footer{display:flex;align-items:center;justify-content:space-between;margin:10px 0}button,a{font:inherit;color:#ffedc4;cursor:pointer;touch-action:manipulation}button{border:1px solid #d9c59270;background:#152823;border-radius:9px;min-height:42px;padding:5px 14px}button:active{background:#795636}button:focus-visible{outline:2px solid gold}
+#board{display:grid;grid-template-columns:repeat(7,1fr);grid-template-rows:repeat(7,1fr);gap:3px;padding:6px;background:#091413eb;border:1px solid #bd9a61;border-radius:10px;aspect-ratio:1;width:min(100%,55vh);margin:auto;box-shadow:0 10px 32px #0006;touch-action:none}
+.cell{display:grid;place-items:center;position:relative;background:#274039;border-radius:4px;color:#ffe09c;font-size:clamp(16px,4vw,23px);min-width:0;overflow:hidden}
+.wall{background:repeating-linear-gradient(90deg,#121d1c 0 5px,#1c2a28 5px 7px);border:1px solid #37443e}
+.trap{background:#592925;color:#ffb7a3;box-shadow:inset 0 0 12px #281719}
+.item{background:#695432;border:1px solid #d7b979}.door{background:#285b54;border:2px double #9bbeb1}
+.cell img{position:absolute;width:92%;filter:drop-shadow(0 0 4px #ffc)}
+.cell.step{cursor:pointer;box-shadow:inset 0 0 0 2px #e3c68e}
+.cell.step:empty:after{content:"";width:9px;height:9px;border-radius:50%;background:#f0d49a}
+.cell.step:active{filter:brightness(1.5)}#msg{min-height:26px;font-size:15px;color:#ffdda9}footer{font-size:13px;color:#c6d6cc}dialog{background:#101f1c;color:#f7e8cf;border:1px solid #a88b56;border-radius:14px;width:min(90%,390px);padding:30px 18px}dialog::backdrop{background:#030807bf;backdrop-filter:blur(5px)}dialog button{display:block;margin:12px auto 0;width:88%}#revive{background:#ebcf94;color:#231d16}#revive:disabled{cursor:default}progress{accent-color:#dbb572;width:88%}h2{font-weight:400} [hidden]{display:none!important}
+html.embedded a{display:none}
+/* 游戏外侧的月色和远山使用内嵌图形，底图沿用已加载的游戏素材。 */
+body{isolation:isolate;min-height:100svh;display:flow-root;background:#0a1d26}
+body:before{content:"";position:fixed;inset:0;z-index:-3;background:linear-gradient(180deg,#07152199,#081b29cf 38%,#06151ee6 75%,#14383b99),url(court.webp) center/cover}
+body:after{content:"";position:fixed;inset:0;pointer-events:none;z-index:-2;background:radial-gradient(circle at 72% 10%,#ffedb9cb 0 21px,#ffd67b30 22px,transparent 84px)}
+.hills{position:fixed;bottom:0;left:0;width:100%;height:min(26vh,240px);z-index:-1;pointer-events:none}
+main{text-shadow:0 1px 4px #07121e}
+footer{border:0;background:#071820aa;border-radius:12px;padding:9px 12px;gap:8px}
+button{white-space:nowrap}
+@media(min-width:800px){.hills{height:30vh}}
+
+body:before{background:linear-gradient(#06252066,#061916bb 45%,#0e251dbb),url(court.webp) center/cover}
+body:after{background:radial-gradient(ellipse at 50% 12%,#081913bc,transparent 60%)}
+.hills{filter:hue-rotate(-25deg)}
+#board{outline:3px double #cda66588;outline-offset:3px}
+main>p{color:#fff4df}header{background:#071914ce;padding:5px 10px;border-radius:9px;margin:16px 0}
+</style><script>if(self!==top)document.documentElement.classList.add('embedded')</script>
+<svg class="hills" aria-hidden="true" viewBox="0 0 450 165" preserveAspectRatio="none">
+<defs><g id="roof"><path d="M-19 0Q-11 1 0-8Q11 1 19 0L16 4H-16Z" fill="#07161c"/><path d="M-17 0Q-11 1 0-8Q11 1 17 0" fill="none" stroke="#b29964" stroke-width=".7"/><path fill="#091720" d="M-11 4H11V16H-11Z"/><path fill="#f3bd71" d="M-7 6h2v5h-2zM-1 6h2v5h-2zM5 6h2v5H5z"/></g></defs>
+<path fill="#518083" opacity=".45" d="M0 61L40 29 51 39 59 36 93 74 154 30 174 47 197 27 220 54 251 74 302 48 337 75 400 35 450 74V165H0Z"/>
+<path fill="#21444c" d="M0 49L45 77 83 58 141 99 185 66 222 86 264 70 299 96 370 55 390 69 450 21V165H0Z"/>
+<path fill="#102a34" d="M0 66Q90 120 146 110T291 103T450 73V165H0Z"/>
+<g transform="translate(335 65)"><path stroke="#091720" stroke-width="2" d="M0 0V-24"/><use href="#roof" transform="scale(.75)"/><use href="#roof" y="12"/><use href="#roof" transform="translate(0 26) scale(1.2)"/></g>
+<path fill="#07161c" d="M0 114L78 100 115 111 149 109 213 131 280 116 348 97 400 114 450 84V165H0Z"/>
+<use href="#roof" x="50" y="98"/><use href="#roof" x="87" y="103"/><use href="#roof" x="377" y="105"/>
+<path stroke="#b18b59" stroke-width=".7" opacity=".65" d="M15 128H88M37 132H71M70 139H105M289 122H363M318 128H346M325 135H356M320 142H331"/>
+</svg><svg aria-hidden="true" style="position:fixed;inset:0;width:100%;height:145px;z-index:-1" viewBox="0 0 400 145" preserveAspectRatio="none"><defs><g id="lamp"><path stroke="#e0ab60" d="M0 0V53M0 86V113"/><rect x="-12" y="51" width="24" height="36" rx="10" fill="#be4931"/><ellipse cy="69" rx="6" ry="17" fill="#ed8950"/><path stroke="#ffcf70" stroke-width="3" d="M-8 52H8M-8 86H8M0 98V114"/></g></defs><use href="#lamp" x="17"/><use href="#lamp" x="383"/></svg><main><small>画皮 · 无相　/　迷宅</small><h1>助力南枝逃离原生家庭</h1>
+<p>收齐金色的钥、信、箱，走到「出」字门。</p>
+<header><span id="level"></span><span id="bag"></span><button id="reset">重开本关</button></header>
+<div id="board" aria-label="迷宫，点击相邻亮框、滑动或用方向键移动"></div>
+<p id="msg" role="status"></p>
+
+<a href="./run.html">挑战南枝还贷记　↗</a><footer>点击相邻亮框移动，也可滑动<a href="./index.html#escape">返回短片 ↗</a></footer></main>
+<dialog id="modal"><small id="tag"></small><h2 id="title"></h2><p id="copy"></p><progress hidden max="15"></progress><button id="revive"></button><button id="again">重新挑战本关</button></dialog>
+<script>
+const el=id=>document.getElementById(id), modal=el('modal'),board=el('board'),bar=document.querySelector('progress');
+// 每走一步消耗一点灯油，红雾额外消耗三点。墙和锁住的出口不消耗。
+const maps=[
+['旧居',24,'S..#..E','.#.#.#.','钥#...#.','..#雾#.信','.#...#.','...#...','箱..#...'],
+['长廊',37,'S..雾..信','.#.#.#.','...#...','##钥.雾##','...#...','.#.#.#.','箱..雾..E'],
+['夜门',29,'S.雾..#E','.#.#.#.','信#.#...','..雾钥#雾.','.#.#.#.','.#...#.','...#..箱']];
+let stage=0,pos,oil,tiles,count,mode;
+const dirs=[-7,-1,7,1];
+function start(){
+ modal.close();mode='play';tiles=maps[stage].slice(2).join('').split('');
+ pos=0;count=0;oil=maps[stage][1];draw('避开红雾，灯油耗尽就会迷失。');
+}
+// 使用行列距离判断相邻，避免左右边界跨行和斜向跳跃。
+function adjacent(i){
+ return i>=0&&i<49&&tiles[i]!=='#'&&Math.abs(i%7-pos%7)+Math.abs(Math.floor(i/7)-Math.floor(pos/7))===1;
+}
+function draw(message){
+ el('level').textContent=(stage+1)+'/3 · '+maps[stage][0];el('bag').textContent='灯油 '+oil+'　行囊 '+count+'/3';
+ el('msg').textContent=message;
+ board.innerHTML=tiles.map((c,i)=>{
+ const kind=c==='#'?'wall':c==='雾'?'trap':c==='E'?'door':'钥信箱'.includes(c)?'item':'';
+ return '<div class="cell '+kind+(adjacent(i)?' step':'')+'">'+(i===pos?'<img src="hero.webp" alt="南枝">':c==='E'?'出':kind&&kind!=='wall'?c:'')+'</div>';
+ }).join('');
+}
+function move(d){
+ if(mode!=='play'||!dirs.includes(d))return;
+ let next=pos+d,c=tiles[next];
+ if(!c||c==='#'||Math.abs(next%7-pos%7)>1)return;
+ if(c==='E'&&count<3){el('msg').textContent='行囊还缺 '+(3-count)+' 件物品。';return}
+ pos=next;oil=Math.max(0,oil-(c==='雾'?4:1));
+ let tip=c==='雾'?'误入红雾，灯油减少 4 点。':'每走一步消耗 1 点灯油。';
+ if('钥信箱'.includes(c)){tiles[pos]='.';count++;tip='找到了'+({钥:'钥匙',信:'家书',箱:'行李箱'})[c]+'。'}
+ draw(count===3?'行囊已齐，前往出口。':tip);
+ if(c==='E'||!oil)finish(c==='E');
+}
+// 通关优先判定，最后一点灯油也可以抵达出口。
+function finish(win){
+ mode=win?'win':'lost';const last=stage===2;
+ el('tag').textContent=maps[stage][0];el('title').textContent=win?(last?'天亮了，南枝。':'穿过院门'):'灯油已尽';
+ el('copy').textContent=win?(last?'她拉起行李箱，走向自己的清晨。':'前面还有一扇门。'):'可保留位置和物品，补满灯油。';
+ bar.hidden=true;el('again').hidden=win;el('revive').disabled=false;
+ el('revive').textContent=win?(last?'再玩一次':'下一关'):'看 15 秒公益广告复活';
+ modal.showModal();
+}
+modal.oncancel=e=>e.preventDefault();
+let timer;
+function restart(){clearInterval(timer);start()}
+el('again').onclick=el('reset').onclick=restart;
+el('revive').onclick=()=>{
+ if(mode==='win'){stage=(stage+1)%3;start();return}
+ if(mode!=='lost')return;
+ // 本地反诈公益图文，无广告平台。只计算页面可见的时间，重开可中止。
+ mode='ad';bar.hidden=false;el('revive').disabled=true;el('tag').textContent='反诈公益广告';
+ const slides=[['好茶作饵','先让你小赚一笔，再催你投入更多。'],['警惕“稳赚”','遇到高额返利承诺，先停下来核实。'],['守住下一笔钱','怀疑被骗，停止转账，保留记录，尽快报警。']];
+ let t=0,prev=performance.now();
+ function tick(){
+ const now=performance.now();if(!document.hidden)t+=Math.min(250,now-prev);prev=now;
+ bar.value=t/1000;[el('title').textContent,el('copy').textContent]=slides[Math.min(2,Math.floor(t/5000))];
+ el('revive').textContent=Math.ceil((15000-t)/1000)+' 秒后复活';
+ if(t>=15000){clearInterval(timer);modal.close();mode='play';oil=maps[stage][1];draw('灯火重燃，继续前行。')}
+ }
+ tick();timer=setInterval(tick,100);
+};
+onkeydown=e=>{const i=['ArrowUp','ArrowLeft','ArrowDown','ArrowRight'].indexOf(e.key);if(i>=0){e.preventDefault();move(dirs[i])}};
+// 单击和滑动共用一次手势判定，防止松手时重复移动。
+let point;
+board.onpointerdown=e=>{
+ if(!e.isPrimary||e.button!==0)return;
+ point=[e.clientX,e.clientY];
+ board.setPointerCapture(e.pointerId);
+};
+board.onpointercancel=()=>{point=null};
+board.onpointerup=e=>{
+ if(!point||!e.isPrimary)return;
+ const x=e.clientX-point[0],y=e.clientY-point[1];
+ point=null;
+ if(Math.max(Math.abs(x),Math.abs(y))>15){
+  move(Math.abs(x)>Math.abs(y)?Math.sign(x):7*Math.sign(y));
+  return;
+ }
+ // 指针捕获后事件目标是棋盘，按松手坐标取实际格子。
+ const cell=document.elementFromPoint(e.clientX,e.clientY)?.closest('.cell');
+ const i=Array.from(board.children).indexOf(cell);
+ if(adjacent(i))move(i-pos);
+};
+start();
+</script></html>
