@@ -65,6 +65,8 @@ function act(){
 $('action').onclick=act;canvas.onclick=act;$('reset').onclick=()=>section(0,0);$('pause').onclick=()=>change('pause');
 onkeydown=e=>{if(['Space','ArrowUp'].includes(e.code)){e.preventDefault();if(!e.repeat)act()}};
 document.onvisibilitychange=()=>{last=performance.now();if(document.hidden&&state==='run')change('pause')};
+// 前四段保持原速，之后逐渐提速，到五公里达到起跑速度的 1.75 倍。
+function runSpeed(){return d<1000?16+leg*1.5:Math.min(28,21+(d-1000)*7/4000)}
 // 灯牌位置以米为单位。每个物体只结算一次，现金可以为负。
 function step(dt){
  if(document.hidden)return;
@@ -73,8 +75,9 @@ function step(dt){
  $('action').textContent='公益广告 · '+Math.ceil(ad)+' 秒';return
  }
  if(state!=='run')return;
- // 限制后期速度，保证连续障碍间仍有落地时间。按抛物线计算高度，减少帧率影响。
- d+=Math.min(21,16+leg*1.5)*dt;y=Math.max(0,y+v*dt-550*dt*dt);v-=1100*dt;if(!y)v=0;
+ // 高速时同步缩短腾空时间，保持跳高，给连续障碍留出再次起跳的空间。
+ const speedNow=runSpeed(),airDt=dt*Math.max(1,speedNow/20);
+ d+=speedNow*dt;y=Math.max(0,y+v*airDt-550*airDt*airDt);v-=1100*airDt;if(!y)v=0;
  until-=dt;
  for(const o of items){
  if(o.hit||Math.abs(o.x-d)>3)continue;
@@ -214,7 +217,7 @@ function draw(){
   box(x,z,54,2,row?'#52717b':'#e3c090');box(x+8,z+6,16,2,'#14253966');
   box(x+32,z+10,9,1,'#94b1ad66')
  }
- box(8,8,84,29,'#081924a8');
+ box(8,8,158,29,'#081924a8');
  const gate=76+((leg+1)*250-d)*8;
  if(gate<580){box(gate,128,5,132,'#ffcf82');box(gate-43,105,90,28,'#8c3b35');label('还款 25万',gate,125,'#fff0bc')}
  for(const o of items){
@@ -223,7 +226,7 @@ function draw(){
  if(o.type==='h')person(x,260,1+o.person);
  else{box(x-20,z-13,40,26,'#10543d');box(x-18,z-11,36,22,'#79f5a6');label('¥',x,z+7,'#115737',20)}
  }
- person(76,260-y,0);label(Math.floor(d)+' m',50,29,'#fff3cf');
+ person(76,260-y,0);label(Math.floor(d)+' m  ·  '+(runSpeed()/16).toFixed(2)+'×',87,28,'#fff3cf',15);
  if(until>0)label(flash,85,165-y,flash.startsWith('−')?'#ffbcac':'#bcffcd',18);
  if(state!=='run'){
  box(0,0,520,310,'#07152133');box(76,72,368,150,'#071a24da');box(76,72,368,1,'#d6ae73');box(76,221,368,1,'#d6ae73');
