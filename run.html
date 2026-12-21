@@ -244,18 +244,10 @@ function person(x,z,n,ghost=false,rush=false){
 // 远景缓移，近岸栏杆与脚下石板分别按不同速度滚动。
 const town=new Image();
 town.src='river.webp';
-// 单独显示本段跑速，直接读取物理计算使用的速度。底条从起跑到极速逐渐填满。
-function drawSpeed(){
- const speed=runSpeed(),ratio=(speed-16)/(maxSpeed-16);
- const color=ratio>=1?'#ffd083':'#91f3cd';
+// 顶部只绘制距离，跑速与关卡难度仍按里程变化。
+function drawDistance(){
  box(8,8,127,40,'#061522df');
  label(Math.floor(d)+' m',71,35,'#fff3cf',20);
- box(224,8,288,49,'#061522ef');
- label(ratio>=1?'极速':'跑速',254,36,color,17);
- label((speed/16).toFixed(2)+'×',320,37,color,24);
- label(speed.toFixed(1)+' 米/秒',436,36,'#fff7e5',19);
- box(236,45,264,5,'#415462');
- box(236,45,264*ratio,5,color);
 }
 // 红漆礼盒配金色绳结，问号表示未知剧情，直接用像素绘制，避免加载额外图片。
 function drawGift(x,z){
@@ -300,8 +292,7 @@ function draw(){
  if(o.type==='gift')drawGift(x,z);else if(o.type==='h')person(x,260,1+o.person,o.ghost,o.rush);
  else{box(x-20,z-13,40,26,'#10543d');box(x-18,z-11,36,22,'#79f5a6');label('¥',x,z+7,'#115737',20)}
  }
- person(76,260-y,0);drawSpeed();
- box(140,8,79,40,'#061522df');label(stages[level()],179,35,level()>=3?'#ffa78f':'#f8ce88',19);
+ person(76,260-y,0);drawDistance();
  if(noticeTime>0&&state==='run'){
  box(154,60,212,30,'#431e2eee');label(notice,260,81,'#ffd8ae',17);
  }
