@@ -74,8 +74,8 @@ dialog img{width:min(96vw,1350px);object-fit:contain}
 html:has(#playroom[open]){overflow:hidden}
 @media(max-width:720px){.arcade{grid-template-columns:1fr}#playroom{height:100dvh;border:0;border-radius:0}.tiles span{height:26px;width:26px}.tiles img{width:24px}}
 /* 普通内嵌播放时用文字遮住中心加载圈，保留底部原生操作区。 */
-#notice{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;color:#fff2d6;background:#151813;padding:0 18px;border-radius:14px;font:inherit;font-size:15px;letter-spacing:1px;white-space:nowrap;pointer-events:none}
-#notice:not([hidden]){display:grid;place-items:center;min-height:clamp(52px,9vw,76px)}
+#notice{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;color:#fff2d6;background:#151813;padding:5px 10px;border-radius:8px;font:inherit;font-size:15px;letter-spacing:1px;white-space:nowrap;pointer-events:none}
+#notice:not([hidden]){display:grid;place-items:center;line-height:1.4}
 #film figure:fullscreen{width:100%;height:100%;background:black}
 #film video{object-fit:contain;touch-action:manipulation;user-select:none}#filmBar{pointer-events:none}#filmBar:not(.sleep) :is(button,input){pointer-events:auto}
 #filmBar{position:absolute;inset:auto 0 0;padding:30px 14px 5px;background:linear-gradient(transparent,#000c);color:white;font:14px system-ui;transition:opacity .2s}
@@ -126,7 +126,7 @@ function waiting(){
  hintTimer=setTimeout(()=>{
   hintTimer=null;
   if(video.error||video.ended||(!video.seeking&&video.readyState>=3))return;
-  statusBox.textContent='正在缓存…';
+  statusBox.textContent='正在缓冲…';
   statusBox.hidden=false;
  },220);
 }
