@@ -34,7 +34,7 @@ canvas{outline:1px solid #efca8844;box-shadow:0 10px 26px #010f1d66}
 <progress id="meter" max="250" value="0"></progress>
 <canvas width="1040" height="620" aria-label="南枝跑酷，点击跳跃"></canvas>
 <button id="action">开始奔跑</button><p id="tip" role="status"></p>
-<p>绿钞 +5 万　·　撞到王生或青黛 −5 万<br>每 250 米还款 25 万，结余可抵扣后续还款。<br>从 2000 米起，每段只有 5 张绿钞，存款不足 25 万时挑战结束。</p>
+<p>绿钞 +5 万　·　撞到王生或青黛 −5 万<br>每 250 米还款 25 万，还款后最多存 50 万。<br>红金问号礼盒随机出现，吃到可得 5 万奖金或支出 5～10 万，跳过不触发。<br>从 2000 米起，每段只有 5 张绿钞，检查点现金不足 25 万即失败。<br>3000 米起当心鬼形态青黛（−10 万），5000 米起留意突进标记 «。</p>
 <footer><a href="./index.html#escape">← 返回短片</a><button id="reset">从头再来</button></footer></main>
 <script>
 const $=id=>document.getElementById(id),canvas=document.querySelector('canvas'),g=canvas.getContext('2d');
@@ -44,20 +44,59 @@ function label(t,x,y,c,size=16){g.fillStyle=c;g.font='bold '+size+'px system-ui'
 // 前八段每段 8 张钞票、3 名拦路人。空中钞票需要起跳，地面钞票可直接拾取。
 const routes=['mamhmahmhma','mahmmhahmam','ahmahmmahmm','mhamhamahmm'];
 let state,leg,d,money,bank,y,v,items,flash,until,ad,last=0;
-// 第九段起每段五张绿钞、三名拦路人。检查点仍按手中总现金判断。
-const strictRoutes=['mahhmaha','ahmahmha','hamhahma','mhahamah'];
-function section(i,b){
+// 按区段切换难度。普通、困难段将三名拦路人插在不同间隙，极难开始安排一对连续障碍。
+const stages=['简单','普通','困难','极难','地狱'];
+function level(){return leg>=20?4:leg>=12?3:leg>=8?2:leg>=4?1:0}
+function pick(list){return list[Math.floor(Math.random()*list.length)]}
+function makeRoad(i){
+ let road=[...routes[i%4]];
+ if(i>=4){
+  const count=i<8?8:5;
+  road=Array.from({length:count},()=>Math.random()<.5?'m':'a');
+  // 至少保留一张空中和一张地面钞票，防止出现一路连跳的单调路线。
+  road[0]='m';road[count-1]='a';
+  const gaps=Array.from({length:count+1},(_,j)=>j);
+  const first=pick(gaps),second=pick(gaps.filter(j=>j!==first));
+  const third=i>=12?first:pick(gaps.filter(j=>j!==first&&j!==second));
+  for(const gap of [first,second,third].sort((a,b)=>b-a))road.splice(gap,0,'h');
+ }
+ let k=i;
+ return road.map((type,j)=>{
+  const person=type==='h'?k++%2:0;
+  // 连续障碍相距 23 米，超过一次完整跳跃的约 19 米，给落地后再跳留出时间。
+  const pair=type==='h'&&road[j-1]==='h';
+  const x=i*250+26+j*(i>=8?28:20)-(pair?5:0);
+  return {type,x,h:type==='a'?140:24,person,ghost:!!person&&i>=12&&Math.random()<.45,
+   rush:!!person&&i>=20&&Math.random()<.55};
+ });
+}
+// 突进青黛从远处向前冲 8 米，抵达预定位置后停止。绘制与碰撞共用位置，暂停时冻结。
+function position(o){return o.rush?o.x+Math.min(8,Math.max(0,(o.x-d-11)*.5)):o.x}
+let notice='',noticeTime=0;
+// 礼盒独立于绿钞，生成时抽取内容，复活沿用同一结果。跳过礼盒不触发。
+const stories=[['王生借钱',-5],['青黛索要首饰',-10],['家庭突发开支',-5],['南枝获得奖金',5]];
+function openGift(o){
+ const [story,delta]=o.story;
+ money+=delta;
+ notice=story+'  '+(delta>0?'+':'−')+Math.abs(delta)+' 万';
+ noticeTime=2.4;
+}
+function section(i,b,retry=false){
  leg=i;bank=money=b;d=i*250;y=v=until=0;
- const pool=i>=8?strictRoutes:routes;
- items=[...pool[i%pool.length]].map((type,j)=>({type,x:d+26+j*(i>=8?28:20),h:type==='a'?140:24,person:(j+i)%2}));
- // 障碍交替出现，让每段都有王生和青黛。
- let k=i;for(const o of items)if(o.type==='h')o.person=k++%2;
+ if(!i||retry)noticeTime=0;
+ // 复活沿用本段布局与青黛形态，保留礼盒内容。
+ if(retry){for(const o of items)o.hit=false}
+ else{
+  items=makeRoad(i);
+  // 段尾留出单独的落地格，玩家可在最后一张钞票之后决定是否跳过。
+  if(Math.random()<.35)items.push({type:'gift',x:d+243,h:24,story:pick(stories)});
+ }
  change('ready');
 }
 const words={ready:'开始奔跑',run:'跳跃 · 点击画面或按空格',pause:'继续奔跑',lost:'看 15 秒公益广告复活',ad:'公益广告'};
 function change(s){
  state=s;$('action').textContent=words[s];$('action').disabled=s==='ad';$('pause').disabled=s!=='run';
- $('tip').textContent=({ready:'点画面出发，靠近拦路人时起跳。',run:leg>=8?'本段只有 5 张绿钞，漏拿或撞人会消耗存款。':'空中绿钞需要跳起拾取。',pause:'已暂停，点击继续。',lost:'还差 '+(25-money)+' 万。复活重跑本段，保留此前还款和结余。',ad:'倒计时结束后可重跑本段，切到后台暂停计时。'})[s];
+ $('tip').textContent=({ready:'点画面出发，靠近拦路人时起跳。',run:leg>=20?'« 表示青黛会突进，鬼形态撞击扣 10 万。':leg>=12?'注意连续起跳，鬼形态青黛撞击扣 10 万。':leg>=8?'本段只有 5 张绿钞，漏拿或撞人会消耗存款。':'空中绿钞需要跳起拾取。',pause:'已暂停，点击继续。',lost:'还差 '+(25-money)+' 万。复活重跑本段，保留此前还款和结余。',ad:'倒计时结束后可重跑本段，切到后台暂停计时。'})[s];
 }
 function act(){
  if(state==='run'){if(y===0)v=520}
@@ -68,31 +107,35 @@ function act(){
 $('action').onclick=act;canvas.onclick=act;$('reset').onclick=()=>section(0,0);$('pause').onclick=()=>change('pause');
 onkeydown=e=>{if(['Space','ArrowUp'].includes(e.code)){e.preventDefault();if(!e.repeat)act()}};
 document.onvisibilitychange=()=>{last=performance.now();if(document.hidden&&state==='run')change('pause')};
-// 前四段保持原速，之后逐渐提速，到五公里达到起跑速度的 2 倍。
-const maxSpeed=32; // 跑速和仪表共用上限，避免提前显示极速。
+// 前四段保持原速，之后逐渐提速，到五公里达到起跑速度的 2.5 倍。
+const maxSpeed=40; // 跑速和仪表共用上限，避免提前显示极速。
 function runSpeed(){return d<1000?16+leg*1.5:Math.min(maxSpeed,21+(d-1000)*(maxSpeed-21)/4000)}
 // 灯牌位置以米为单位。每个物体只结算一次，现金可以为负。
 function step(dt){
  if(document.hidden)return;
  if(state==='ad'){
- ad-=dt;if(ad<=0){section(leg,bank);return}
+ ad-=dt;if(ad<=0){section(leg,bank,true);return}
  $('action').textContent='公益广告 · '+Math.ceil(ad)+' 秒';return
  }
  if(state!=='run')return;
  // 高速时同步缩短腾空时间，保持跳高，给连续障碍留出再次起跳的空间。
  const speedNow=runSpeed(),airDt=dt*Math.max(1,speedNow/20);
  d+=speedNow*dt;y=Math.max(0,y+v*airDt-550*airDt*airDt);v-=1100*airDt;if(!y)v=0;
- until-=dt;
+ until-=dt;noticeTime-=dt;
  for(const o of items){
- if(o.hit||Math.abs(o.x-d)>3)continue;
+ if(o.hit||Math.abs(position(o)-d)>3)continue;
+ if(o.type==='gift'){
+  if(y<35){o.hit=true;openGift(o)}
+  continue;
+ }
  const hazard=o.type==='h';
  if(hazard?y<47:Math.abs(y+25-o.h)<36){
- o.hit=true;money+=hazard?-5:5;flash=hazard?'−5 万':'+5 万';until=.6;
+ o.hit=true;const loss=o.ghost?10:5;money+=hazard?-loss:5;flash=hazard?'−'+loss+' 万':'+5 万';until=.6;
  }}
  if(d>=(leg+1)*250){
  const traveled=d;d=(leg+1)*250;
  if(money<25){change('lost');return}
- money-=25;
+ money=Math.min(50,money-25);
  // 通过检查点时保持起跳状态和已跑过的距离。
  const height=y,speed=v;section(leg+1,money);d=traveled;y=height;v=speed;change('run');flash='已还 25 万';until=1.2
  }
@@ -157,8 +200,7 @@ const faces=[
 '      ### #######']
 ];
 // 角色共用脚底锚点；南枝的裙摆、马尾、袖子跟随步态变化。
-function person(x,z,n){
- const ghost=n===2&&leg%4>=2;
+function person(x,z,n,ghost=false,rush=false){
  const colors={'#':'#181722',h:n===1?'#40312f':'#2d2932',H:n===1?'#785b4d':'#554d56',W:'#fff6e5',s:'#ffdfc9',p:'#db9d89',r:'#e88481',g:'#957452',a:'#a9b6bb',b:'#778695',c:'#475466',t:'#c9ae94',u:'#997b69',k:'#523e35',m:'#b6dbd1',j:'#6faca4',f:'#e7e4d9'};
  if(ghost)Object.assign(colors,{s:'#b7bac3',p:'#777787',r:'#71616d',m:'#e2ded8',j:'#aea8ad',f:'#f5eee4'});
  function stamp(rows,top,left=0){
@@ -192,7 +234,12 @@ function person(x,z,n){
  }
  stamp(faces[n],(n?2:1)-lift);
  if(n===2){stamp(['r','r'],16,5);if(ghost)stamp(['pppp  ppp','h##p  h##','pppp  ppp'],12,9)}
- if(n){box(x-23,z-104,46,20,'#762d40');label(n===1?'王生':'青黛',x,z-89,'#fff0cd',15)}
+ if(n){
+ const tag=n===1?'王生':(rush?'« ':'')+(ghost?'鬼黛 −10':'青黛');
+ const w=ghost?96:rush?68:48;
+ box(x-w/2,z-105,w,22,ghost?'#562653':'#762d40');label(tag,x,z-89,'#fff0cd',15);
+ if(rush)for(let j=0;j<3;j++)box(x+22,z-55+j*10,22-j*5,3,'#ffd283');
+ }
 }
 // 远景缓移，近岸栏杆与脚下石板分别按不同速度滚动。
 const town=new Image();
@@ -209,6 +256,16 @@ function drawSpeed(){
  label(speed.toFixed(1)+' 米/秒',436,36,'#fff7e5',19);
  box(236,45,264,5,'#415462');
  box(236,45,264*ratio,5,color);
+}
+// 红漆礼盒配金色绳结，问号表示未知剧情，直接用像素绘制，避免加载额外图片。
+function drawGift(x,z){
+ box(x-19,z-14,38,34,'#39172b');box(x-16,z-10,32,27,'#ba3241');
+ box(x-22,z-19,44,12,'#4a1e2a');box(x-20,z-17,40,8,'#f25745');
+ for(const side of [-1,1]){
+  box(x+side*8-6,z-26,12,8,'#ffce65');box(x+side*8-3,z-24,6,4,'#983735');
+ }
+ box(x-3,z-21,6,13,'#ffe486');box(x-18,z-8,36,2,'#ffce65');
+ label('?',x,z+13,'#fff4ad',21);
 }
 function draw(){
  box(0,0,520,310,'#183847');
@@ -238,13 +295,17 @@ function draw(){
  const gate=76+((leg+1)*250-d)*8;
  if(gate<580){box(gate,128,5,132,'#ffcf82');box(gate-43,105,90,28,'#8c3b35');label('还款 25万',gate,125,'#fff0bc')}
  for(const o of items){
- let x=76+(o.x-d)*8,z=260-o.h;
+ let x=76+(position(o)-d)*8,z=260-o.h;
  if(o.hit||x< -30||x>550)continue;
- if(o.type==='h')person(x,260,1+o.person);
+ if(o.type==='gift')drawGift(x,z);else if(o.type==='h')person(x,260,1+o.person,o.ghost,o.rush);
  else{box(x-20,z-13,40,26,'#10543d');box(x-18,z-11,36,22,'#79f5a6');label('¥',x,z+7,'#115737',20)}
  }
  person(76,260-y,0);drawSpeed();
- if(until>0)label(flash,85,165-y,flash.startsWith('−')?'#ffbcac':'#bcffcd',18);
+ box(140,8,79,40,'#061522df');label(stages[level()],179,35,level()>=3?'#ffa78f':'#f8ce88',19);
+ if(noticeTime>0&&state==='run'){
+ box(154,60,212,30,'#431e2eee');label(notice,260,81,'#ffd8ae',17);
+ }
+ if(until>0)label(flash,85,Math.max(70,165-y),flash.startsWith('−')?'#ffbcac':'#bcffcd',18);
  if(state!=='run'){
  box(0,0,520,310,'#07152133');box(76,72,368,150,'#071a24da');box(76,72,368,1,'#d6ae73');box(76,221,368,1,'#d6ae73');
  const slide=Math.min(2,Math.floor((15-ad)/5));
