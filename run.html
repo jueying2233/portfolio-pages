@@ -34,19 +34,22 @@ canvas{outline:1px solid #efca8844;box-shadow:0 10px 26px #010f1d66}
 <progress id="meter" max="250" value="0"></progress>
 <canvas width="1040" height="620" aria-label="南枝跑酷，点击跳跃"></canvas>
 <button id="action">开始奔跑</button><p id="tip" role="status"></p>
-<p>绿钞 +5 万　·　撞到王生或青黛 −5 万<br>每 250 米还款 25 万，多余现金保留。无尽模式，看看你能跑多远。</p>
+<p>绿钞 +5 万　·　撞到王生或青黛 −5 万<br>每 250 米还款 25 万，结余可抵扣后续还款。<br>从 2000 米起，每段只有 5 张绿钞，存款不足 25 万时挑战结束。</p>
 <footer><a href="./index.html#escape">← 返回短片</a><button id="reset">从头再来</button></footer></main>
 <script>
 const $=id=>document.getElementById(id),canvas=document.querySelector('canvas'),g=canvas.getContext('2d');
 g.scale(2,2);
 const box=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),w,h)};
 function label(t,x,y,c,size=16){g.fillStyle=c;g.font='bold '+size+'px system-ui';g.textAlign='center';g.fillText(t,x,y)}
-// 每段 8 张钞票、3 名拦路人。空中钞票需要起跳，地面钞票可直接拾取。
+// 前八段每段 8 张钞票、3 名拦路人。空中钞票需要起跳，地面钞票可直接拾取。
 const routes=['mamhmahmhma','mahmmhahmam','ahmahmmahmm','mhamhamahmm'];
 let state,leg,d,money,bank,y,v,items,flash,until,ad,last=0;
+// 第九段起每段五张绿钞、三名拦路人。检查点仍按手中总现金判断。
+const strictRoutes=['mahhmaha','ahmahmha','hamhahma','mhahamah'];
 function section(i,b){
  leg=i;bank=money=b;d=i*250;y=v=until=0;
- items=[...routes[i%routes.length]].map((type,j)=>({type,x:d+26+j*20,h:type==='a'?140:24,person:(j+i)%2}));
+ const pool=i>=8?strictRoutes:routes;
+ items=[...pool[i%pool.length]].map((type,j)=>({type,x:d+26+j*(i>=8?28:20),h:type==='a'?140:24,person:(j+i)%2}));
  // 障碍交替出现，让每段都有王生和青黛。
  let k=i;for(const o of items)if(o.type==='h')o.person=k++%2;
  change('ready');
@@ -54,7 +57,7 @@ function section(i,b){
 const words={ready:'开始奔跑',run:'跳跃 · 点击画面或按空格',pause:'继续奔跑',lost:'看 15 秒公益广告复活',ad:'公益广告'};
 function change(s){
  state=s;$('action').textContent=words[s];$('action').disabled=s==='ad';$('pause').disabled=s!=='run';
- $('tip').textContent=({ready:'点画面出发，靠近拦路人时起跳。',run:'空中绿钞需要跳起拾取。',pause:'已暂停，点击继续。',lost:'还差 '+(25-money)+' 万。复活重跑本段，保留此前还款和结余。',ad:'倒计时结束后可重跑本段，切到后台暂停计时。'})[s];
+ $('tip').textContent=({ready:'点画面出发，靠近拦路人时起跳。',run:leg>=8?'本段只有 5 张绿钞，漏拿或撞人会消耗存款。':'空中绿钞需要跳起拾取。',pause:'已暂停，点击继续。',lost:'还差 '+(25-money)+' 万。复活重跑本段，保留此前还款和结余。',ad:'倒计时结束后可重跑本段，切到后台暂停计时。'})[s];
 }
 function act(){
  if(state==='run'){if(y===0)v=520}
@@ -65,8 +68,9 @@ function act(){
 $('action').onclick=act;canvas.onclick=act;$('reset').onclick=()=>section(0,0);$('pause').onclick=()=>change('pause');
 onkeydown=e=>{if(['Space','ArrowUp'].includes(e.code)){e.preventDefault();if(!e.repeat)act()}};
 document.onvisibilitychange=()=>{last=performance.now();if(document.hidden&&state==='run')change('pause')};
-// 前四段保持原速，之后逐渐提速，到五公里达到起跑速度的 1.75 倍。
-function runSpeed(){return d<1000?16+leg*1.5:Math.min(28,21+(d-1000)*7/4000)}
+// 前四段保持原速，之后逐渐提速，到五公里达到起跑速度的 2 倍。
+const maxSpeed=32; // 跑速和仪表共用上限，避免提前显示极速。
+function runSpeed(){return d<1000?16+leg*1.5:Math.min(maxSpeed,21+(d-1000)*(maxSpeed-21)/4000)}
 // 灯牌位置以米为单位。每个物体只结算一次，现金可以为负。
 function step(dt){
  if(document.hidden)return;
@@ -193,6 +197,19 @@ function person(x,z,n){
 // 远景缓移，近岸栏杆与脚下石板分别按不同速度滚动。
 const town=new Image();
 town.src='river.webp';
+// 单独显示本段跑速，直接读取物理计算使用的速度。底条从起跑到极速逐渐填满。
+function drawSpeed(){
+ const speed=runSpeed(),ratio=(speed-16)/(maxSpeed-16);
+ const color=ratio>=1?'#ffd083':'#91f3cd';
+ box(8,8,127,40,'#061522df');
+ label(Math.floor(d)+' m',71,35,'#fff3cf',20);
+ box(224,8,288,49,'#061522ef');
+ label(ratio>=1?'极速':'跑速',254,36,color,17);
+ label((speed/16).toFixed(2)+'×',320,37,color,24);
+ label(speed.toFixed(1)+' 米/秒',436,36,'#fff7e5',19);
+ box(236,45,264,5,'#415462');
+ box(236,45,264*ratio,5,color);
+}
 function draw(){
  box(0,0,520,310,'#183847');
  if(town.naturalWidth)g.drawImage(town,-Math.round(20-20*Math.cos(d*.002)),0,560,280);
@@ -217,7 +234,7 @@ function draw(){
   box(x,z,54,2,row?'#52717b':'#e3c090');box(x+8,z+6,16,2,'#14253966');
   box(x+32,z+10,9,1,'#94b1ad66')
  }
- box(8,8,158,29,'#081924a8');
+
  const gate=76+((leg+1)*250-d)*8;
  if(gate<580){box(gate,128,5,132,'#ffcf82');box(gate-43,105,90,28,'#8c3b35');label('还款 25万',gate,125,'#fff0bc')}
  for(const o of items){
@@ -226,7 +243,7 @@ function draw(){
  if(o.type==='h')person(x,260,1+o.person);
  else{box(x-20,z-13,40,26,'#10543d');box(x-18,z-11,36,22,'#79f5a6');label('¥',x,z+7,'#115737',20)}
  }
- person(76,260-y,0);label(Math.floor(d)+' m  ·  '+(runSpeed()/16).toFixed(2)+'×',87,28,'#fff3cf',15);
+ person(76,260-y,0);drawSpeed();
  if(until>0)label(flash,85,165-y,flash.startsWith('−')?'#ffbcac':'#bcffcd',18);
  if(state!=='run'){
  box(0,0,520,310,'#07152133');box(76,72,368,150,'#071a24da');box(76,72,368,1,'#d6ae73');box(76,221,368,1,'#d6ae73');
