@@ -1,0 +1,43 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>画皮 · 无相｜访问统计</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1080px;padding:5vh 4vw;background:#101b1d;color:#f5edda;font:15px/1.7 system-ui;font-variant-numeric:tabular-nums}header,nav{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}header{background:linear-gradient(90deg,#101b1d 15%,#101b1d44),url(river.webp) center/cover;padding:26px 16px;border-radius:12px}h1{font:36px SimSun;margin:10px 0}small,#status{color:#ffce87}button,input,select{background:#203335;color:inherit;font:inherit;border:1px solid #49605c;padding:7px 12px;border-radius:7px;max-width:100%}button{background:#eeca91;color:#142529;cursor:pointer}nav{margin:22px 0}section{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}article,aside{background:#192a2c;padding:18px;border:1px solid #304648;border-radius:10px;color:#bbd0c9}b{display:block;font-size:30px;color:#fbe2ba}aside{margin:16px 0;overflow:auto}table{border-collapse:collapse;width:100%;white-space:nowrap}td,th{text-align:right;padding:9px;border-bottom:1px solid #324547}td:first-child,th:first-child{text-align:left}#bars{display:flex;align-items:end;gap:1%;height:160px;border-bottom:1px solid #748b84;margin:20px 0 6px}i{flex:1;background:#89c4ae;border-radius:4px 4px 0 0;max-width:64px}i:last-child{background:#eeca91}p,label{color:#afc4bd;font-size:14px} @media(max-width:620px){section{grid-template-columns:1fr 1fr}article{padding:12px}input{width:175px}}
+</style>
+<header><div><small>画 皮 · 无 相　 /　作品展示</small><h1>访问统计</h1></div></header>
+<nav><form><input type="password" placeholder="管理员口令" required autocomplete="current-password"> <button>查询</button></form><select><option value="1">今天</option><option selected value="7">近 7 天</option><option value="30">近 30 天</option></select></nav>
+<div id="status"></div><main hidden><section></section><aside>首页浏览趋势<div id="bars"></div><nav id="dates"></nav></aside><aside><table></table></aside></main>
+<label><input type="checkbox" style="width:auto"> 排除当前浏览器的后续访问（本网站域名）</label>
+<p>按北京时间统计。访客按同一浏览器每天首次打开首页估算，跨天累加为人次。播放从视频实际起播开始计数，到达片尾包含拖动到结尾。游戏记录页面打开次数。</p>
+<script src="visits.js"></script><script>
+const $=s=>document.querySelector(s),keys=['home','first','play','end','maze','run'],names=['首页浏览','每日访客人次','视频起播','到达片尾','迷宅访问','还贷记访问'];
+let rows=[];
+const date=i=>new Date(Date.now()+28800000-i*86400000).toISOString().slice(0,10);
+// 补齐没有事件的日期，按选择区间汇总，不将跨日人数当成独立人数。
+function render(){
+ const days=Array.from({length:+$('select').value},(_,i)=>[date(i),...keys.map(k=>rows.find(r=>r.day===date(i)&&r.kind===k)?.n||0)]);
+ $('main').hidden=false;
+ $('section').innerHTML=names.map((s,i)=>'<article>'+s+'<b>'+days.reduce((v,r)=>v+r[i+1],0)+'</b></article>').join('');
+ $('table').innerHTML='<tr>'+['日期',...names].map(s=>'<th>'+s+'</th>').join('')+'</tr>'+days.map(r=>'<tr>'+r.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('');
+ const max=Math.max(1,...days.map(r=>r[1]));
+ $('#dates').innerHTML='<span>'+days.at(-1)[0]+'</span><span>'+days[0][0]+'</span>';
+ $('#bars').innerHTML=days.reverse().map(r=>'<i title="'+r[0]+' · '+r[1]+'" style="height:'+100*r[1]/max+'%"></i>').join('');
+}
+$('select').onchange=render;
+const skip=$('[type=checkbox]');
+try{skip.checked=!!localStorage.getItem('hp-ignore')}catch{skip.disabled=true}
+skip.onchange=()=>skip.checked?localStorage.setItem('hp-ignore','1'):localStorage.removeItem('hp-ignore');
+const note=t=>$('#status').textContent=t;
+if(!visitAPI){
+ $('form').hidden=true;note('演示数据 · 尚未连接统计服务，不代表真实访问量');
+ rows=Array.from({length:30},(_,i)=>keys.map((kind,j)=>({kind,day:date(i),n:Math.round([1,.69,.54,.26,.17,.12][j]*[43,24,51,32,16,28,18][i%7])}))).flat();render()
+}else{
+ $('select').disabled=true;note('输入口令查看统计');
+ $('form').onsubmit=async e=>{
+ e.preventDefault();note('正在查询…');$('main').hidden=true;$('select').disabled=true;
+ try{
+ const res=await fetch(visitAPI.replace(/\/$/,'')+'/report',{method:'POST',headers:{Authorization:'Bearer '+$('input').value}});
+ if(!res.ok)throw Error(res.status===401?'口令不正确':'服务暂时不可用');
+ rows=await res.json();$('select').disabled=false;render();note('已更新 · '+new Date().toLocaleString())
+ }catch(err){note(err.message)}finally{$('input').value=''}
+ };
+}
+</script></html>
