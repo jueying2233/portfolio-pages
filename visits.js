@@ -1,23 +1,46 @@
 // 上线时只改这里，管理口令始终留在服务端。
 window.visitAPI='https://huapi-api.1932684087.workers.dev';
 (()=>{
- if(location.pathname.endsWith('/stats.html')||!visitAPI||navigator.globalPrivacyControl||navigator.doNotTrack==='1')return;
+ if(location.pathname.endsWith('/stats.html')||!visitAPI)return;
+ // 仅在带测试参数的首页显示回执，普通扫码不改变页面。
+ const panel=/(?:^|[?&])checkstats=1(?:&|$)/.test(location.search)?document.createElement('div'):null;
+ const reports={};
+ if(panel){
+  panel.style.cssText='position:fixed;top:10px;left:10px;z-index:2147483647;color:white;background:#132327ef;padding:12px;border-radius:8px;font:14px/1.7 sans-serif;white-space:pre-line;pointer-events:auto';
+  panel.onclick=()=>panel.remove();document.body.appendChild(panel);
+ }
+ function show(type,msg){
+  if(!panel)return;
+  reports[type]=msg;
+  panel.textContent='统计测试 · 点此关闭\n'+Object.keys(reports).map(k=>k+'  '+reports[k]).join('\n');
+ }
+ if(navigator.globalPrivacyControl||navigator.doNotTrack==='1'){show('隐私设置','已停止统计');return}
  const page=location.pathname.split('/').pop();
  const event=page==='run.html'?'run':page==='maze.html'?'maze':'home';
  // 仅记录当天本站首次打开首页的标记，不传用户标识。禁用存储时只计浏览量。
- function send(type){
-  try{if(localStorage.getItem('hp-ignore'))return}catch{}
-  fetch(visitAPI.replace(/\/$/,'')+'/event',{method:'POST',body:type,keepalive:true,credentials:'omit',referrerPolicy:'no-referrer'}).then(response=>{
-   if(!response.ok)console.warn('[访问统计]',type,response.status);
-  }).catch(()=>console.warn('[访问统计] 网络请求失败',type));
+ // 收到数据库写入成功的回执才标记首访。网络失败时不盲目重发，避免重复累加。
+ async function send(type,day){
+  const name={home:'首页',first:'每日访客',play:'起播',end:'片尾',run:'跑酷',maze:'迷宅'}[type];
+  try{if(localStorage.getItem('hp-ignore')){show(name,'已排除此浏览器');return}}catch{}
+  const start=Date.now();
+  show(name,'发送中');
+  const timer=setTimeout(()=>show(name,'等待回执超过 5 秒'),5000);
+  try{
+   const res=await fetch(visitAPI+'/event',{method:'POST',body:type,keepalive:true,credentials:'omit',referrerPolicy:'no-referrer'});
+   if(res.status!==204){show(name,'异常 HTTP '+res.status);return}
+   if(day)try{localStorage.setItem('hp-day',day)}catch{}
+   show(name,'已写入 · '+((Date.now()-start)/1000).toFixed(1)+' 秒');
+  }catch{show(name,'网络失败，写入未确认')}
+  finally{clearTimeout(timer)}
  }
  function visit(){
   send(event);
   if(event!=='home')return;
   try{
    const day=new Date(Date.now()+28800000).toISOString().slice(0,10);
-   if(localStorage.getItem('hp-day')!==day){localStorage.setItem('hp-day',day);send('first')}
-  }catch{}
+   if(localStorage.getItem('hp-day')!==day)send('first',day);
+   else show('每日访客','今天已统计');
+  }catch{show('每日访客','本地存储不可用')}
  }
  visit();addEventListener('pageshow',e=>{if(e.persisted)visit()});
  // 每轮播放只记一次，暂停恢复不重复计入。跳到片尾也可能触发 ended。
